@@ -1,65 +1,69 @@
-# Fitness App - Backend API
+# HeraHealth - Backend API
 
-A production-grade REST API for a fitness application built with **Python Flask**, **SQLAlchemy**, and **MySQL**. This backend handles coach management, admin operations, and push notifications.
+HeraHealth is a coaching platform that connects fitness coaches with clients. This repository is the REST + WebSocket API powering it, built with **Python Flask**, **SQLAlchemy**, and **MySQL**. It handles authentication, coach discovery and onboarding, coach-client relationships, workout and meal planning, activity and progress tracking, billing, real-time chat, notifications, reviews, and admin/coach analytics.
+
+The frontend client for this API lives in a separate repo — see [Related Repo](#related-repo).
 
 ---
 
 ## Tech Stack
 
-- **Language:** Python 3.14
-- **Framework:** Flask
-- **ORM:** SQLAlchemy + Flask-Migrate
-- **Database:** MySQL (XAMPP)
-- **Authentication:** JWT (Flask-JWT-Extended)
+- **Language:** Python 3.11
+- **Framework:** Flask, with Flask-SocketIO for real-time WebSocket chat
+- **ORM:** SQLAlchemy + Flask-Migrate (Alembic)
+- **Database:** MySQL (via PyMySQL)
+- **Authentication:** JWT (Flask-JWT-Extended) + Google OAuth (google-auth)
 - **Password Hashing:** Bcrypt
+- **API Docs:** Swagger UI via Flasgger
+- **Testing:** pytest
+- **Deployment:** Railway (gunicorn + eventlet)
+
+---
+
+## Features
+
+- **Auth & Account** — register/login, Google OAuth sign-in, password reset (forgot + change), account deactivation/reactivation, profile photo upload
+- **Coach Discovery & Onboarding** — search coaches by name/specialty, coach application flow with admin approval/rejection
+- **Coach-Client Relationships** — client coaching requests, accept/decline, admin suspend/reactivate/disable coaches, client-initiated dismissal
+- **Workout Planning** — full CRUD for workout plans, weekly calendar assignment, exercise database
+- **Meal Planning** — full CRUD for meal plans with per-food macro tracking (calories, protein, carbs, fat)
+- **Activity Logging** — strength, cardio, steps, and calorie logs with aggregated weekly/monthly/yearly stats
+- **Progress Tracking** — daily progress entries (weight, workouts, goals), computed streaks and summaries, progress photo uploads
+- **Fitness Goals** — CRUD for client goals with targets, units, deadlines, and status
+- **Billing & Subscriptions** — subscribe to a coach, saved payment methods, billing history
+- **Notifications** — per-user notification feed, read/unread state
+- **Reviews** — client ratings and comments for coaches
+- **Real-Time Chat** — WebSocket-based coach-client messaging via Flask-SocketIO
+- **Daily Check-ins** — mood, energy, sleep, and soreness tracking
+- **Coach Dashboard Analytics** — active clients, revenue trends, recent activity
+- **Admin Reports** — active user metrics, signup tracking, role/status breakdowns, payment summaries
+- **Public Endpoints** — platform stats, top-rated coaches, public exercise library
+
+Full endpoint-level documentation is available via Swagger UI at `/apidocs` once the server is running.
 
 ---
 
 ## Project Structure
 
 ```
-fitness-app/
-├── backend/
-│   ├── app/
-│   │   ├── config/
-│   │   │   └── db.py               # Database connection
-│   │   ├── controllers/
-│   │   │   ├── coach_availability_controller.py
-│   │   │   ├── client_request_controller.py
-│   │   │   ├── exercise_controller.py
-│   │   │   ├── coach_registration_controller.py
-│   │   │   ├── coach_management_controller.py
-│   │   │   ├── payment_dashboard_controller.py
-│   │   │   └── notification_controller.py
-│   │   ├── models/
-│   │   │   ├── user.py
-│   │   │   ├── coach.py
-│   │   │   ├── coach_availability.py
-│   │   │   ├── client_request.py
-│   │   │   ├── exercise.py
-│   │   │   ├── notification.py
-│   │   │   └── payment.py
-│   │   ├── routes/
-│   │   │   ├── coach_availability_routes.py
-│   │   │   ├── client_request_routes.py
-│   │   │   ├── exercise_routes.py
-│   │   │   ├── coach_registration_routes.py
-│   │   │   ├── coach_management_routes.py
-│   │   │   ├── payment_dashboard_routes.py
-│   │   │   └── notification_routes.py
-│   │   ├── seeders/
-│   │   │   ├── user_seeder.py
-│   │   │   ├── coach_seeder.py
-│   │   │   ├── availability_seeder.py
-│   │   │   ├── exercise_seeder.py
-│   │   │   ├── client_request_seeder.py
-│   │   │   └── run_seeders.py
-│   │   └── __init__.py
-│   ├── migrations/
-│   ├── .env
-│   ├── requirements.txt
-│   └── run.py
-└── frontend/                        # Next.js (handled separately)
+NEW-WORKOUT-APP-BACK-END-CS490-/
+├── app/
+│   ├── config/
+│   │   └── db.py               # SQLAlchemy + Flask-Migrate setup
+│   ├── middleware/
+│   │   └── auth_middleware.py  # login_required, admin_required, coach_required, etc.
+│   ├── controllers/            # Business logic (37 files)
+│   ├── models/                 # SQLAlchemy models (22 files)
+│   ├── routes/                 # Blueprint route definitions (33 files)
+│   ├── seeders/                # Seed data scripts
+│   └── __init__.py             # App factory: CORS, JWT, DB, Swagger, blueprints
+├── tests/                      # pytest suite (21 files)
+├── migrations/                 # Alembic migrations
+├── static/uploads/             # Profile & progress photo uploads
+├── .env
+├── requirements.txt
+├── Procfile                    # Railway deployment (gunicorn + eventlet)
+└── run.py                      # Entry point
 ```
 
 ---
@@ -68,8 +72,8 @@ fitness-app/
 
 ### Prerequisites
 
-- Python 3.14+
-- XAMPP with MySQL running
+- Python 3.11+
+- MySQL Server (local install, Docker, or any hosted instance)
 - pip
 
 ### Installation
@@ -77,7 +81,7 @@ fitness-app/
 1. Clone the repository:
 ```bash
 git clone <repository-url>
-cd fitness-app/backend
+cd NEW-WORKOUT-APP-BACK-END-CS490-
 ```
 
 2. Create and activate virtual environment:
@@ -107,10 +111,10 @@ DB_PASSWORD=
 DB_NAME=fitness_app
 ```
 
-5. Create the database in phpMyAdmin:
-   - Open `http://localhost/phpmyadmin`
-   - Create a new database named `fitness_app`
-   - Set collation to `utf8mb4_unicode_ci`
+5. Create the database using the MySQL client of your choice:
+```bash
+mysql -u root -p -e "CREATE DATABASE fitness_app CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+```
 
 6. Run migrations:
 ```bash
@@ -128,77 +132,7 @@ The API will be running at `http://localhost:5000`
 
 ## Database Models
 
-| Model | Description |
-|-------|-------------|
-| `User` | Base model for all users (client, coach, admin) |
-| `Coach` | Coach profile with specialization and status |
-| `CoachAvailability` | Weekly schedule slots for coaches |
-| `ClientRequest` | Coaching requests from clients to coaches |
-| `Exercise` | Master exercise database managed by admin |
-| `Notification` | Push notifications for all users |
-| `Payment` | Payment transactions between clients and coaches |
-
----
-
-## API Endpoints
-
-### Coach Availability (UC 9.3)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/coach/availability` | Set or update coach schedule |
-| GET | `/api/coach/availability/:coach_id` | Get coach schedule |
-
-### Client Requests (UC 9.4)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/coach/:coach_id/requests` | Get pending requests for a coach |
-| PUT | `/api/coach/requests/:request_id/respond` | Accept or decline a request |
-
-### Admin - Exercise Database (UC 10.1)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/admin/exercises` | Get all exercises |
-| POST | `/api/admin/exercises` | Create new exercise |
-| PUT | `/api/admin/exercises/:id` | Update exercise |
-| DELETE | `/api/admin/exercises/:id` | Soft delete exercise |
-
-### Admin - Coach Registrations (UC 10.2)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/admin/coaches` | Get all coaches |
-| GET | `/api/admin/coaches/pending` | Get pending coaches |
-| PUT | `/api/admin/coaches/:id/process` | Approve or reject registration |
-
-### Admin - Coach Management (UC 10.3)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| PUT | `/api/admin/coaches/:id/suspend` | Suspend a coach |
-| PUT | `/api/admin/coaches/:id/reactivate` | Reactivate a coach |
-| PUT | `/api/admin/coaches/:id/disable` | Permanently disable a coach |
-
-### Admin - Payment Dashboard (UC 10.4)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/admin/payments/summary` | Get overall payment summary |
-| GET | `/api/admin/payments` | Get all payments (paginated) |
-| GET | `/api/admin/payments/coach/:id` | Get payment summary by coach |
-
-### Notifications (UC 11.1)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/notifications/user/:id` | Get all user notifications |
-| GET | `/api/notifications/user/:id/unread` | Get unread notifications |
-| PUT | `/api/notifications/:id/read` | Mark one as read |
-| PUT | `/api/notifications/user/:id/read-all` | Mark all as read |
-| POST | `/api/notifications` | Send a notification |
-| DELETE | `/api/notifications/:id` | Delete a notification |
+22 SQLAlchemy models back the features above, including `User`, `Coach`, `CoachAvailability`, `ClientRequest`, `CoachRegistration`, `Exercise`, `WorkoutPlan`, `WorkoutExercise`, `WorkoutCalendar`, `MealPlan`, `MealPlanFood`, `ActivityLog`, `ProgressEntry`, `ProgressPhoto`, `FitnessGoal`, `Checkin`, `Payment`, `Subscription`, `SavedBilling`, `Hire`, `Review`, `Notification`, `Message`, and `MessageList`. See `app/models/` for the full schema.
 
 ---
 
@@ -218,22 +152,30 @@ The following test accounts are seeded automatically on first run:
 
 ## Testing
 
-Import the provided Postman collection `FitnessApp.postman_collection.json` to test all endpoints. The collection includes pre-configured requests for every endpoint with sample request bodies.
+The test suite uses `pytest` against a dedicated `test_db` MySQL database, with fixtures and automatic cleanup between tests. It covers admin operations (exercises, coach registrations, coach management, payments/refunds), client operations (plans, progress, requests), coach operations (availability, management, registration), and core features (users, exercises, fitness goals, meal plans, notifications).
+
+```bash
+pytest
+```
 
 ---
 
 ## Team
 
-| Name | Role | Features |
-|------|------|----------|
-| Kevin | Backend | UC 1.x - Account & Profile |
-| Gaby | Backend | UC 2.x - Coach & Payments |
-| Nick | Backend | UC 3.x - Workout Planning |
-| Justin | Backend | UC 9.3, 9.4, 10.1, 10.2, 10.3, 10.4, 11.1 |
-| Michael | Frontend | Next.js |
+| Name | Contribution |
+|------|--------------|
+| Melani Triana | General full-stack backend contributor across most feature areas |
+| Kevin Guzman | Backend infrastructure, coach/admin management, payments |
+| Justin Santiago | Coach availability, client requests, admin exercises/registrations/management, payment dashboard, notifications |
+
+---
+
+## Related Repo
+
+The frontend client for this API: [HeraHealth Frontend](https://github.com/mtriana14/workout-webapp-frontend)
 
 ---
 
 ## License
 
-This project was built as part of CS490 - Software Engineering at university level.
+Built as a team capstone project.
